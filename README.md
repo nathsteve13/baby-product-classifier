@@ -19,7 +19,7 @@ cd tugas-akhir
 > venv memastikan paket Python untuk proyek ini **tidak bentrok** dengan paket sistem atau pengguna lain (karena ini komputer bersama).
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate
 # prompt berubah, misal: (.venv)
 ```
@@ -60,6 +60,9 @@ import tensorflow as tf
 print("TF version:", tf.__version__)
 print("GPUs:", tf.config.list_physical_devices('GPU'))
 PY
+
+python -c "import tensorflow as tf; print('TF version:', tf.__version__); print('GPUs:', tf.config.list_physical_devices('GPU'))"
+
 ```
 
 - Jika list GPU **tidak kosong** → TensorFlow mendeteksi GPU ✅
