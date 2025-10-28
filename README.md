@@ -180,25 +180,226 @@ else:
 
 ---
 
-## 9. Troubleshooting
+## 9. Windows: Setup dengan WSL2 (Recommended untuk GPU)
+
+WSL2 memberikan **performa GPU terbaik** di Windows untuk TensorFlow dengan setup yang lebih mudah.
+
+### 9.1. Install WSL2 Ubuntu
+
+```bash
+# PowerShell (Admin)
+wsl --install -d Ubuntu-22.04
+
+# Restart komputer jika diminta
+# Buka Ubuntu dari Start Menu
+```
+
+### 9.2. Install Python di WSL2
+
+```bash
+# Update packages
+sudo apt update && sudo apt upgrade -y
+
+# Cek versi Python yang tersedia
+python3 --version
+# Ubuntu 22.04: Python 3.10.x
+# Ubuntu 24.04: Python 3.12.x
+
+# Install venv, pip, dan tools development
+# Untuk Ubuntu 24.04 dengan Python 3.12:
+sudo apt install python3.12-venv python3-pip python3-dev git -y
+
+# Untuk Ubuntu 22.04 dengan Python 3.10:
+# sudo apt install python3.10-venv python3-pip python3-dev git -y
+
+# Atau gunakan package generic (otomatis detect versi):
+# sudo apt install python3-venv python3-pip python3-dev git -y
+
+# (Opsional) Install Python 3.11 jika diperlukan versi spesifik
+# sudo add-apt-repository ppa:deadsnakes/ppa -y
+# sudo apt update
+# sudo apt install python3.11 python3.11-venv python3.11-dev -y
+# curl -sS https://bootstrap.pypa.io/get-pip.py | sudo python3.11
+
+# Set default python (opsional, untuk membuat alias 'python')
+sudo update-alternatives --install /usr/bin/python python /usr/bin/python3 1
+
+# Verifikasi
+python --version
+# Output: Python 3.10.x atau 3.12.x
+```
+
+### 9.3. Clone & Setup Proyek
+
+```bash
+# Clone ke home directory WSL2 (lebih cepat dari /mnt/c/)
+cd ~
+git clone https://github.com/nathsteve13/tugas-akhir.git
+cd tugas-akhir
+
+# Atau jika sudah ada di /mnt/c/, gunakan path tersebut
+# cd /mnt/c/users/natha/tugas_akhir
+
+# Buat venv dengan Python default sistem
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Atau pakai Python 3.11 spesifik jika sudah install dari PPA
+# python3.11 -m venv .venv
+# source .venv/bin/activate
+
+# Install dependencies
+pip install --upgrade pip
+pip install -r codebase/requirements.txt
+
+# Install TensorFlow GPU (include CUDA otomatis!)
+pip install tensorflow[and-cuda]==2.16.2
+```
+
+### 9.4. Verifikasi GPU
+
+```bash
+# Cek NVIDIA driver
+nvidia-smi
+
+# Cek TensorFlow GPU
+python -c "import tensorflow as tf; print('TF:', tf.__version__); print('GPUs:', tf.config.list_physical_devices('GPU'))"
+```
+
+**Expected output:**
+
+```
+TF: 2.16.2
+GPUs: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')]
+```
+
+### 9.5. Jalankan Jupyter Lab
+
+```bash
+# Di WSL2
+source .venv/bin/activate
+cd ~/tugas-akhir/codebase/src
+
+jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
+```
+
+**Buka browser Windows:**
+
+- Copy link yang muncul di terminal (misal: `http://127.0.0.1:8888/lab?token=...`)
+- Paste di browser Windows
+
+### 9.6. Register Jupyter Kernel
+
+```bash
+# Di venv WSL2
+python -m ipykernel install --user --name tugas-akhir-wsl --display-name "Python (TA WSL2)"
+```
+
+Di Jupyter Lab:
+
+- **Kernel → Change Kernel → "Python (TA WSL2)"**
+
+### 9.7. Transfer Dataset ke WSL2 (Opsional)
+
+Untuk performa terbaik, copy dataset ke WSL2 filesystem:
+
+```bash
+# Copy dari Windows ke WSL2
+cp -r /mnt/c/users/natha/tugas_akhir/dataset_bayi ~/tugas-akhir/
+
+# Update path di notebook:
+# DATA_SOURCE = "LOCAL"
+# LOCAL_DATA_DIR = r"/home/<username>/tugas-akhir/dataset_bayi"
+```
+
+### 9.8. Perbandingan: Windows Native vs WSL2
+
+| Aspek              | Windows Native                           | WSL2                                          |
+| ------------------ | ---------------------------------------- | --------------------------------------------- |
+| **GPU Setup**      | Manual install CUDA + cuDNN (~30-60 min) | Otomatis via `tensorflow[and-cuda]` (~10 min) |
+| **Performa GPU**   | ⭐⭐⭐                                   | ⭐⭐⭐⭐⭐                                    |
+| **Performa I/O**   | ⭐⭐⭐⭐ (jika dataset di C:\)           | ⭐⭐⭐⭐⭐ (jika dataset di ~/)               |
+| **Stabilitas**     | ⚠️ DLL conflicts                         | ✅ Isolated environment                       |
+| **Kompatibilitas** | TensorFlow 2.10-2.16                     | TensorFlow 2.10-2.18+                         |
+
+**Rekomendasi:** Gunakan **WSL2** untuk development & training.
+
+---
+
+## 10. Troubleshooting
 
 - **`nvidia-smi` OK tetapi TensorFlow tidak melihat GPU (`GPUs: []`)**
 
+  **Di Windows Native:**
+
   1. Pastikan kamu menjalankan Python dari **venv** ini (lihat prompt `(.venv)`).
-  2. Coba TensorFlow versi stabil untuk GPU:
-     ```bash
-     pip install --upgrade "tensorflow==2.16.*"
+  2. Install CUDA Toolkit 12.3 + cuDNN 8.9:
+     - CUDA: https://developer.nvidia.com/cuda-12-3-0-download-archive
+     - cuDNN: https://developer.nvidia.com/rdp/cudnn-archive
+  3. Set environment variable:
+     ```powershell
+     # PowerShell (Admin)
+     [Environment]::SetEnvironmentVariable("CUDA_PATH", "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.3", "Machine")
      ```
-  3. Jika tetap tidak terbaca, koordinasi dengan admin lab (beberapa instalasi butuh CUDA runtime tertentu di host).
+  4. Reinstall TensorFlow:
+     ```bash
+     pip uninstall tensorflow
+     pip install tensorflow==2.16.2
+     ```
+
+  **Di WSL2:**
+
+  1. Pastikan NVIDIA driver Windows sudah terinstall (cek `nvidia-smi` di Windows)
+  2. Restart WSL2:
+     ```bash
+     # PowerShell
+     wsl --shutdown
+     wsl
+     ```
+  3. Reinstall TensorFlow:
+     ```bash
+     pip install --upgrade tensorflow[and-cuda]==2.16.2
+     ```
 
 - **VRAM cepat penuh / OOM**
 
   - Pastikan snippet **allow_growth** diaktifkan (lihat Bagian 7).
-  - Kecilkan `BATCH_SIZE`.
+  - Kecilkan `BATCH_SIZE` (64 → 32 → 16).
   - Kurangi augmentasi berat atau ukuran gambar.
+  - Monitor VRAM:
+    ```bash
+    # Run di terminal terpisah
+    nvidia-smi -l 1
+    ```
 
 - **Dataset tidak terbaca / struktur salah**
+
   - Pastikan struktur folder per kelas: `DATA_DIR/<nama_kelas>/*.jpg|png`.
   - Tidak boleh ada gambar langsung di root `DATA_DIR` (harus di subfolder kelas).
+  - Hindari karakter non-ASCII dalam nama file/folder (gunakan `_` bukan spasi).
+
+- **Error UnicodeDecodeError saat load dataset**
+
+  - Ada karakter non-UTF-8 di nama file/folder
+  - Rename file dengan karakter aneh:
+
+    ```python
+    import os
+    import re
+
+    def clean_filename(filename):
+        cleaned = re.sub(r'[^\w\s.-]', '', filename, flags=re.ASCII)
+        cleaned = re.sub(r'\s+', '_', cleaned)
+        return cleaned.strip()
+    ```
+
+- **Training lambat di WSL2**
+  - Pindahkan dataset dari `/mnt/c/` ke `~/` (WSL2 native filesystem)
+  - Enable caching:
+    ```python
+    AUTOTUNE = tf.data.AUTOTUNE
+    train_ds = train_ds.cache().prefetch(AUTOTUNE)
+    val_ds = val_ds.cache().prefetch(AUTOTUNE)
+    ```
 
 ---
