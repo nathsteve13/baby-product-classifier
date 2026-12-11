@@ -126,5 +126,8 @@ def build_preprocess(img_size) -> keras.Sequential:
 
 
 def as_autoencoder_pairs(ds):
-    """Turn (image, label) into (image, image) so the autoencoder learns to rebuild the input."""
-    return ds.map(lambda x, y: (x, x))
+    """Turn (image, label) into (image, image) so the autoencoder learns to rebuild the input.
+
+    The decoder ends with a sigmoid (0-1), so the target is scaled to 0-1 too.
+    """
+    return ds.map(lambda x, y: (x, x / 255.0))

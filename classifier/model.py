@@ -49,8 +49,7 @@ def build_classifier(encoder: Model, input_shape, num_classes, dropout, dense_un
     """Put a small dense head on top of the encoder to predict the class."""
     inputs = keras.Input(shape=input_shape)
     x = build_augment()(inputs)
-    x = build_preprocess(input_shape[:2])(x)
-    z = encoder(x)
+    z = encoder(x)  # the encoder already resizes and rescales
     x = layers.Dropout(dropout)(z)
     x = layers.Dense(dense_units, activation="relu")(x)
     outputs = layers.Dense(num_classes, activation="softmax")(x)
@@ -66,6 +65,8 @@ def build_classifier(encoder: Model, input_shape, num_classes, dropout, dense_un
 
 def unfreeze_last_layers(encoder: Model, n: int):
     """Let the last n encoder layers train again (stage 2 fine-tuning)."""
-    for layer in encoder.layers[-n:]:
-        layer.trainable = True
+    # the encoder itself must be trainable, otherwise Keras ignores the inner layers
+    encoder.trainable = True
+    for layer in encoder.layers[:-n]:
+        layer.trainable = False
     return encoder
