@@ -1,1 +1,17 @@
+# environment
 .env
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# dataset and Google Drive auth
+dataset/
+gdrive_cache_dataset/
+client_secrets.json
+credentials.json
+
+# training outputs
+outputs/
+kt_tuning/
+*.keras
