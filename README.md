@@ -2,7 +2,7 @@
 
 An image classifier that sorts photos of baby products into 11 categories. It uses a convolutional autoencoder as a feature extractor, with a small CNN classifier on top.
 
-This was my final project (tugas akhir) for my bachelor's degree in Informatics at Universitas Surabaya in 2025. I cleaned up the code and docs in 2026.
+This was my final-year thesis project for my bachelor's degree in Informatics at Universitas Surabaya in 2025. I cleaned up the code and docs in 2026.
 
 A MobileNetV2 model trained on the same dataset is served by a small REST API in a separate repo: [baby-product-classifier-api](https://github.com/nathsteve13/baby-product-classifier-api).
 
